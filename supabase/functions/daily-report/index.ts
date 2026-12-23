@@ -20,6 +20,7 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { fetchAll } from "../_shared/fetchAll.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -212,18 +213,25 @@ async function buildReport(supabase: any) {
   const yDate = sastDate(yStart);
   const prevDate = sastDate(prevStart);
 
-  const [ordersRes, productsRes, visitsRes] = await Promise.all([
-    supabase.from("orders").select("status,total_cents,full_name,email,items,discount_percent,paid_at,created_at"),
-    supabase.from("products").select("id,module_slug,is_active"),
-    supabase.from("daily_visits").select("day,source").in("day", [yDate, prevDate]),
+  // Paged (see fetchAll): a plain select stops at 1000 rows with no error,
+  // and with no order it could leave out yesterday's own sales.
+  const [orders, products, visits] = await Promise.all([
+    fetchAll<Order>((from, to) =>
+      supabase
+        .from("orders")
+        .select("status,total_cents,full_name,email,items,discount_percent,paid_at,created_at")
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAll((from, to) => supabase.from("products").select("id,module_slug,is_active").order("id").range(from, to)),
+    fetchAll((from, to) =>
+      supabase.from("daily_visits").select("day,source,session_id").in("day", [yDate, prevDate]).order("day").order("session_id").range(from, to)
+    ),
   ]);
-  if (ordersRes.error) throw ordersRes.error;
-  if (productsRes.error) throw productsRes.error;
-  if (visitsRes.error) throw visitsRes.error;
 
-  const orders = (ordersRes.data || []) as Order[];
-  const moduleOf = new Map((productsRes.data || []).map((p) => [p.id as string, p.module_slug as string]));
-  const activeNotes = (productsRes.data || []).filter((p) => p.is_active && !String(p.module_slug).endsWith("freebies")).length;
+  const moduleOf = new Map(products.map((p) => [p.id as string, p.module_slug as string]));
+  const activeNotes = products.filter((p) => p.is_active && !String(p.module_slug).endsWith("freebies")).length;
 
   const paid = orders.filter((o) => o.status === "paid");
   const inDay = (o: Order, start: number) => {
@@ -237,7 +245,6 @@ async function buildReport(supabase: any) {
   const all = totals(paid);
   const freebiesY = orders.filter((o) => o.status === "free" && inDay(o, yStart)).length;
 
-  const visits = visitsRes.data || [];
   const yVisits = visits.filter((v) => v.day === yDate);
   const visitorsY = yVisits.length;
   const visitorsPrev = visits.filter((v) => v.day === prevDate).length;

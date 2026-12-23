@@ -23,6 +23,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { verifyToken, handlePreflight, json } from "../_shared/admin.ts";
+import { fetchAll } from "../_shared/fetchAll.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -56,12 +57,16 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id,reference,email,full_name,items,total_cents,discount_code,discount_percent,source,first_source,campaign,status,payment_ref,paid_at,created_at")
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
+    // Every order, paged (see fetchAll) — a plain select stops at 1000 rows,
+    // which cut the oldest orders off the dashboard's all-time totals.
+    const data = await fetchAll((from, to) =>
+      supabase
+        .from("orders")
+        .select("id,reference,email,full_name,items,total_cents,discount_code,discount_percent,source,first_source,campaign,status,payment_ref,paid_at,created_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to)
+    );
     return json(data);
   } catch (err) {
     console.error(err);

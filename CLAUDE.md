@@ -163,14 +163,7 @@ added after the last deploy has no page until the next build:
 after any update or delete. The build never fails if the database is
 unreachable — it just ships without note pages.
 
-## Admin tab passwords
-
-On top of the admin login, the Dashboard, Orders and Customers
-tabs each ask for a second password (unlocked one tab at a time, for the
-browser session; Log out locks them again). Payouts, Notes, Discounts, Reviews
-and Health don't. Only its SHA-256 is in the bundle (`TAB_PASSWORD_SHA256` in
-`src/admin/render.js`) — to change it, replace that hash. It's a screen,
-not access control: the data is already loaded by the admin login.
+## Admin page notes
 
 The header's live "online" count is temporarily hidden (`hidden` on
 `#liveVisitors` in admin.html, `SHOW_LIVE_COUNT` in `src/admin/main.js`).
