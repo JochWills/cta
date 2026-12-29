@@ -7,6 +7,8 @@ import {
   showLoggedOut,
   loginError,
   setTab,
+  unlockTab,
+  relockTabs,
   renderOrders,
   renderCustomers,
   toggleCustomer,
@@ -575,6 +577,7 @@ function doLogout() {
   closeLive();
   stopVisitorPoll();
   clearSession();
+  relockTabs();
   showLoggedOut();
 }
 
@@ -860,6 +863,19 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && !$("#liveModal
 $("#loginForm").addEventListener("submit", (e) => {
   e.preventDefault();
   doLogin();
+});
+
+$("#tabLockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const tab = adminState.tab;
+  if (await unlockTab(tab, $("#tabLockInput").value)) {
+    setTab(tab);
+    // Charts measure their container, which had no size while hidden.
+    if (tab === "dashboard") renderDashboard();
+  } else {
+    $("#tabLockError").innerHTML = `<div class="err">That password isn't right.</div>`;
+    $("#tabLockInput").select();
+  }
 });
 
 $("#productForm").addEventListener("submit", saveProductForm);
