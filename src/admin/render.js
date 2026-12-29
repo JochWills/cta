@@ -38,20 +38,20 @@ export function loginError(message) {
 
 /**
  * Tabs that need a second password on top of the admin login, each one
- * unlocked separately (once per browser session — see unlockTab). Orders,
- * Notes, Discounts, Reviews and Health stay open to anyone logged in.
+ * unlocked separately (once per browser session — see unlockTab). Notes,
+ * Discounts, Reviews and Health stay open to anyone logged in.
  *
  * This is a screen in front of the page, not real access control: the data
  * behind these tabs is already loaded by the admin login (admin-orders
  * etc.), so someone with the admin password and the browser's dev tools
  * could still read it. Only the SHA-256 of the password is in the bundle.
  */
-const LOCKED_TABS = new Set(["dashboard", "customers", "payouts"]);
+const LOCKED_TABS = new Set(["dashboard", "orders", "customers", "payouts"]);
 const TAB_PASSWORD_SHA256 = "5fabf376a2494eb01a997bf21d119bb022ca820058c2085c40c94bfac4e81487";
 // Tied to the password's hash, so changing it locks the tabs again even in
 // a browser session that had unlocked them with the old one.
 const UNLOCKED_KEY = `cta_admin_unlocked_tabs_${TAB_PASSWORD_SHA256.slice(0, 12)}`;
-const TAB_TITLES = { dashboard: "Dashboard", customers: "Customers", payouts: "Payouts" };
+const TAB_TITLES = { dashboard: "Dashboard", orders: "Orders", customers: "Customers", payouts: "Payouts" };
 
 function unlockedTabs() {
   try {
