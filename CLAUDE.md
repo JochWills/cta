@@ -172,6 +172,12 @@ and Health don't. Only its SHA-256 is in the bundle (`TAB_PASSWORD_SHA256` in
 `src/admin/render.js`) — to change it, replace that hash. It's a screen,
 not access control: the data is already loaded by the admin login.
 
+Changing `ADMIN_PASSWORD` signs out every device: admin tokens are signed
+with `ADMIN_SESSION_SECRET` plus the password (`hmacKey` in
+`supabase/functions/_shared/admin.ts`), so old ones stop verifying. The
+unlocked-tabs memory is keyed by the tab password's hash, so changing that
+locks the tabs again everywhere.
+
 The header's live "online" count is temporarily hidden (`hidden` on
 `#liveVisitors` in admin.html, `SHOW_LIVE_COUNT` in `src/admin/main.js`).
 

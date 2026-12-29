@@ -12,14 +12,21 @@
  * successful login gets a short-lived, stateless, HMAC-signed token
  * (ADMIN_SESSION_SECRET) that the other admin-* functions verify. No session
  * table: the signature and the embedded expiry are the whole check.
+ *
+ * The signing key is the session secret plus ADMIN_PASSWORD, so changing
+ * the password signs out every device at once: tokens issued under the old
+ * one no longer verify. Every admin-* function must be redeployed after this
+ * file changes, since each bundles its own copy.
  */
 
 const SESSION_SECRET = Deno.env.get("ADMIN_SESSION_SECRET")!;
+const ADMIN_PASSWORD = Deno.env.get("ADMIN_PASSWORD") ?? "";
 const SITE_URL = Deno.env.get("SITE_URL") ?? "*";
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 // "Keep me signed in on this device" on the login form. Tokens are stateless
 // (no session table to revoke from), so the only ways to end one early are
-// its expiry or rotating ADMIN_SESSION_SECRET, which signs out every device.
+// its expiry, changing ADMIN_PASSWORD, or rotating ADMIN_SESSION_SECRET —
+// either of the last two signs out every device.
 const REMEMBER_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -34,7 +41,7 @@ function fromBase64Url(s: string): Uint8Array {
 async function hmacKey() {
   return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(SESSION_SECRET),
+    new TextEncoder().encode(`${SESSION_SECRET}\u0000${ADMIN_PASSWORD}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]

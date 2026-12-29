@@ -48,7 +48,9 @@ export function loginError(message) {
  */
 const LOCKED_TABS = new Set(["dashboard", "customers", "payouts", "notes"]);
 const TAB_PASSWORD_SHA256 = "5fabf376a2494eb01a997bf21d119bb022ca820058c2085c40c94bfac4e81487";
-const UNLOCKED_KEY = "cta_admin_unlocked_tabs";
+// Tied to the password's hash, so changing it locks the tabs again even in
+// a browser session that had unlocked them with the old one.
+const UNLOCKED_KEY = `cta_admin_unlocked_tabs_${TAB_PASSWORD_SHA256.slice(0, 12)}`;
 const TAB_TITLES = { dashboard: "Dashboard", customers: "Customers", payouts: "Payouts", notes: "Notes" };
 
 function unlockedTabs() {
